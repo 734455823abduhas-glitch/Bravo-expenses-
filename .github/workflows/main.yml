@@ -1,53 +1,53 @@
 name: Build Bravo Expenses Release
 
 on:
-workflow_dispatch:
+  workflow_dispatch:
 
 jobs:
-build:
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  - name: Setup Java
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '17'
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-  - name: Setup Gradle
-    uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-  - name: Generate Signing Key
-    run: |
-      keytool -genkeypair -v \
-        -keystore my-upload-key.jks \
-        -alias upload \
-        -keyalg RSA \
-        -keysize 2048 \
-        -validity 10000 \
-        -storepass Bravo2026Key \
-        -keypass Bravo2026Key \
-        -dname "CN=Bravo Expenses, OU=Apps, O=Bravo, L=Yemen, C=YE"
+      - name: Generate Signing Key
+        run: |
+          keytool -genkeypair -v \
+            -keystore my-upload-key.jks \
+            -alias upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass Bravo2026Key \
+            -keypass Bravo2026Key \
+            -dname "CN=Bravo Expenses, OU=Apps, O=Bravo, L=Yemen, C=YE"
 
-  - name: Build Release APK
-    run: |
-      chmod +x gradlew
-      KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks \
-      STORE_PASSWORD=Bravo2026Key \
-      KEY_PASSWORD=Bravo2026Key \
-      ./gradlew assembleRelease
+      - name: Backup Signing Key
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bravo-Expenses-Signing-Key
+          path: my-upload-key.jks
 
-  - name: Upload Release APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: Bravo-Expenses-Release
-      path: app/build/outputs/apk/release/*.apk
+      - name: Build Release APK
+        run: |
+          chmod +x gradlew
+          KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks \
+          STORE_PASSWORD=Bravo2026Key \
+          KEY_PASSWORD=Bravo2026Key \
+          ./gradlew assembleRelease
 
-  - name: Backup Signing Key
-    uses: actions/upload-artifact@v4
-    with:
-      name: Bravo-Expenses-Signing-Key
-      path: my-upload-key.jks
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bravo-Expenses-Release
+          path: app/build/outputs/apk/release/*.apk
