@@ -4,9 +4,13 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.local.AccountEntity
 import com.example.data.local.TransactionEntity
 import com.example.data.local.TransactionType
 import com.example.data.repository.TransactionRepository
+import com.example.ui.state.AccountBreakdownItem
+import com.example.ui.state.AccountStatementRow
+import com.example.ui.state.AccountSummary
 import com.example.ui.state.BravoUiState
 import com.example.ui.state.CategoryBreakdownItem
 import com.example.ui.state.DateFilterPreset
@@ -37,18 +41,59 @@ class BravoViewModel(
 
     private val historyFilterFlow = MutableStateFlow(HistoryFilter())
     private val reportSelectionFlow = MutableStateFlow(ReportSelection())
+    private val accountsQueryFlow = MutableStateFlow("")
+    private val selectedAccountIdFlow = MutableStateFlow<Long?>(null)
     private val isExportingFlow = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events = _events.asSharedFlow()
 
-    val uiState: StateFlow<BravoUiState> = combine(
+    private val dataFlow = combine(
         repository.allTransactions,
+        repository.allAccounts
+    ) { transactions, accounts ->
+        transactions to accounts
+    }
+
+    private val accountControlsFlow = combine(
+        accountsQueryFlow,
+        selectedAccountIdFlow
+    ) { query, selectedId ->
+        query to selectedId
+    }
+
+    val uiState: StateFlow<BravoUiState> = combine(
+        dataFlow,
         historyFilterFlow,
         reportSelectionFlow,
+        accountControlsFlow,
         isExportingFlow
-    ) { transactions, filter, reportSelection, isExporting ->
+    ) { (transactions, accounts), filter, reportSelection, (accountsQuery, selectedAccountId), isExporting ->
         val dashboardSummary = computeSummary(transactions)
+
+        val accountSummaries = buildAccountSummaries(accounts, transactions)
+        val trimmedAccountsQuery = accountsQuery.trim().lowercase()
+        val filteredAccountSummaries = if (trimmedAccountsQuery.isEmpty()) {
+            accountSummaries
+        } else {
+            accountSummaries.filter { summary ->
+                summary.account.name.lowercase().contains(trimmedAccountsQuery) ||
+                    summary.account.notes.lowercase().contains(trimmedAccountsQuery)
+            }
+        }
+        val totalAccountsCredit = accountSummaries.sumOf { it.totalCredit }
+        val totalAccountsDebit = accountSummaries.sumOf { it.totalDebit }
+        val totalAccountsNetBalance = totalAccountsCredit - totalAccountsDebit
+
+        val selectedAccountSummary = selectedAccountId?.let { id ->
+            accountSummaries.firstOrNull { it.account.id == id }
+        }
+        val selectedAccountStatement = if (selectedAccountSummary != null) {
+            buildAccountStatement(transactions, selectedAccountSummary.account.id)
+        } else {
+            emptyList()
+        }
+
         val filtered = applyHistoryFilters(transactions, filter)
         val filteredSummary = computeSummary(filtered)
         val categories = transactions
@@ -57,7 +102,12 @@ class BravoViewModel(
             .distinct()
             .sorted()
 
-        val reportTransactions = filterForReport(transactions, reportSelection)
+        val periodTransactions = filterTransactionsByReportPeriod(transactions, reportSelection)
+        val reportTransactions = if (reportSelection.accountFilterId != null) {
+            periodTransactions.filter { it.accountId == reportSelection.accountFilterId }
+        } else {
+            periodTransactions
+        }
         val reportSummary = computeSummary(reportTransactions)
         val creditBreakdown = buildCategoryBreakdown(
             reportTransactions,
@@ -69,10 +119,21 @@ class BravoViewModel(
             TransactionType.DEBIT,
             reportSummary.totalDebit
         )
+        val reportAccountBreakdown = buildAccountBreakdown(periodTransactions, accounts)
 
         BravoUiState(
             isLoading = false,
             allTransactions = transactions,
+            allAccounts = accounts,
+            accountSummaries = accountSummaries,
+            accountsSearchQuery = accountsQuery,
+            filteredAccountSummaries = filteredAccountSummaries,
+            totalAccountsCredit = totalAccountsCredit,
+            totalAccountsDebit = totalAccountsDebit,
+            totalAccountsNetBalance = totalAccountsNetBalance,
+            selectedAccountId = selectedAccountSummary?.account?.id,
+            selectedAccountSummary = selectedAccountSummary,
+            selectedAccountStatement = selectedAccountStatement,
             dashboardSummary = dashboardSummary,
             recentTransactions = transactions.take(8),
             historyFilter = filter,
@@ -84,6 +145,7 @@ class BravoViewModel(
             reportSummary = reportSummary,
             reportCreditBreakdown = creditBreakdown,
             reportDebitBreakdown = debitBreakdown,
+            reportAccountBreakdown = reportAccountBreakdown,
             isExporting = isExporting
         )
     }.stateIn(
@@ -101,7 +163,8 @@ class BravoViewModel(
         description: String,
         category: String,
         partyName: String,
-        notes: String
+        notes: String,
+        accountId: Long? = null
     ) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -115,6 +178,7 @@ class BravoViewModel(
                 category = category.trim(),
                 partyName = partyName.trim(),
                 notes = notes.trim(),
+                accountId = accountId,
                 createdAt = existingCreatedAt ?: now,
                 updatedAt = now
             )
@@ -133,6 +197,54 @@ class BravoViewModel(
             repository.delete(transaction)
             _events.emit(UiEvent.ShowMessage("تم حذف العملية"))
         }
+    }
+
+    fun saveAccount(
+        existingId: Long?,
+        existingCreatedAt: Long?,
+        name: String,
+        notes: String
+    ) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val cleanName = name.trim()
+            val cleanNotes = notes.trim()
+            val entity = AccountEntity(
+                id = existingId ?: 0L,
+                name = cleanName,
+                notes = cleanNotes,
+                createdAt = existingCreatedAt ?: now,
+                updatedAt = now
+            )
+            if (existingId != null && existingId > 0L) {
+                repository.updateAccountAndSync(entity)
+                _events.emit(UiEvent.ShowMessage("تم تحديث الحساب بنجاح"))
+            } else {
+                repository.insertAccount(entity)
+                _events.emit(UiEvent.ShowMessage("تم إنشاء الحساب بنجاح"))
+            }
+        }
+    }
+
+    fun deleteAccount(account: AccountEntity, deleteLinkedTransactions: Boolean) {
+        viewModelScope.launch {
+            if (selectedAccountIdFlow.value == account.id) {
+                selectedAccountIdFlow.value = null
+            }
+            if (reportSelectionFlow.value.accountFilterId == account.id) {
+                reportSelectionFlow.update { it.copy(accountFilterId = null) }
+            }
+            repository.deleteAccount(account, deleteLinkedTransactions)
+            _events.emit(UiEvent.ShowMessage("تم حذف الحساب"))
+        }
+    }
+
+    fun updateAccountsSearchQuery(query: String) {
+        accountsQueryFlow.value = query
+    }
+
+    fun openAccountStatement(accountId: Long?) {
+        selectedAccountIdFlow.value = accountId
     }
 
     fun updateSearchQuery(query: String) {
@@ -210,10 +322,14 @@ class BravoViewModel(
         }
     }
 
+    fun setReportAccountFilter(accountId: Long?) {
+        reportSelectionFlow.update { it.copy(accountFilterId = accountId) }
+    }
+
     fun exportAndShareCurrentReport(context: Context, format: ExportFormat) {
         val state = uiState.value
         val sel = state.reportSelection
-        val (title, periodLabel, fileSuffix) = when (sel.periodType) {
+        val (title, basePeriodLabel, fileSuffix) = when (sel.periodType) {
             ReportPeriodType.DAILY -> Triple(
                 "التقرير اليومي",
                 DateUtils.formatDayHeaderArabic(sel.selectedDayMillis),
@@ -225,6 +341,14 @@ class BravoViewModel(
                 "Monthly_${sel.selectedYear}_${sel.selectedMonthZeroBased + 1}"
             )
         }
+        val filteredAccountName = sel.accountFilterId?.let { id ->
+            state.allAccounts.firstOrNull { it.id == id }?.name
+        }
+        val periodLabel = if (filteredAccountName != null) {
+            "$basePeriodLabel — حساب: $filteredAccountName"
+        } else {
+            basePeriodLabel
+        }
         val payload = ExportReportPayload(
             title = title,
             periodLabel = periodLabel,
@@ -233,6 +357,22 @@ class BravoViewModel(
             netBalance = state.reportSummary.netBalance,
             transactions = state.reportTransactions,
             fileBaseName = "BravoExpenses_$fileSuffix"
+        )
+        runExportAndShare(context, payload, format)
+    }
+
+    fun exportAndShareAccountStatement(context: Context, accountId: Long, format: ExportFormat) {
+        val state = uiState.value
+        val summary = state.accountSummaries.firstOrNull { it.account.id == accountId } ?: return
+        val accountTransactions = state.allTransactions.filter { it.accountId == accountId }
+        val payload = ExportReportPayload(
+            title = "كشف حساب: ${summary.account.name}",
+            periodLabel = "جميع الحركات المسجلة",
+            totalCredit = summary.totalCredit,
+            totalDebit = summary.totalDebit,
+            netBalance = summary.balance,
+            transactions = accountTransactions,
+            fileBaseName = "BravoExpenses_Account_${accountId}_${DateUtils.formatDateForFileName(System.currentTimeMillis())}"
         )
         runExportAndShare(context, payload, format)
     }
@@ -284,6 +424,83 @@ class BravoViewModel(
                 isExportingFlow.value = false
             }
         }
+    }
+
+    private fun buildAccountSummaries(
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>
+    ): List<AccountSummary> {
+        val grouped = transactions
+            .filter { it.accountId != null }
+            .groupBy { it.accountId }
+
+        return accounts.map { account ->
+            val linked = grouped[account.id].orEmpty()
+            var credit = 0.0
+            var debit = 0.0
+            for (tx in linked) {
+                if (tx.type == TransactionType.CREDIT) {
+                    credit += tx.amount
+                } else {
+                    debit += tx.amount
+                }
+            }
+            AccountSummary(
+                account = account,
+                totalCredit = credit,
+                totalDebit = debit,
+                transactionCount = linked.size
+            )
+        }
+    }
+
+    private fun buildAccountStatement(
+        transactions: List<TransactionEntity>,
+        accountId: Long
+    ): List<AccountStatementRow> {
+        val chronological = transactions
+            .filter { it.accountId == accountId }
+            .sortedWith(
+                compareBy<TransactionEntity> { it.dateMillis }
+                    .thenBy { it.createdAt }
+                    .thenBy { it.id }
+            )
+
+        var runningBalance = 0.0
+        val rows = chronological.map { tx ->
+            runningBalance += if (tx.type == TransactionType.CREDIT) tx.amount else -tx.amount
+            AccountStatementRow(
+                transaction = tx,
+                runningBalance = runningBalance
+            )
+        }
+        return rows.asReversed()
+    }
+
+    private fun buildAccountBreakdown(
+        periodTransactions: List<TransactionEntity>,
+        accounts: List<AccountEntity>
+    ): List<AccountBreakdownItem> {
+        val accountNameMap = accounts.associateBy({ it.id }, { it.name })
+        return periodTransactions
+            .asSequence()
+            .filter { it.accountId != null && accountNameMap.containsKey(it.accountId) }
+            .groupBy { it.accountId!! }
+            .map { (accId, items) ->
+                var credit = 0.0
+                var debit = 0.0
+                for (tx in items) {
+                    if (tx.type == TransactionType.CREDIT) credit += tx.amount else debit += tx.amount
+                }
+                AccountBreakdownItem(
+                    accountId = accId,
+                    accountName = accountNameMap[accId].orEmpty(),
+                    totalCredit = credit,
+                    totalDebit = debit,
+                    count = items.size
+                )
+            }
+            .sortedByDescending { kotlin.math.abs(it.netBalance) }
     }
 
     private fun computeSummary(list: List<TransactionEntity>): SummaryTotals {
@@ -346,7 +563,7 @@ class BravoViewModel(
         }
     }
 
-    private fun filterForReport(
+    private fun filterTransactionsByReportPeriod(
         list: List<TransactionEntity>,
         selection: ReportSelection
     ): List<TransactionEntity> {

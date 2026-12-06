@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -27,6 +28,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.local.AccountEntity
 import com.example.data.local.TransactionEntity
 import com.example.data.local.TransactionType
 import com.example.ui.theme.CreditGreen
@@ -72,6 +76,8 @@ import com.example.util.DateUtils
 fun TransactionEditorSheet(
     editingTransaction: TransactionEntity?,
     initialType: TransactionType,
+    accounts: List<AccountEntity>,
+    initialAccountId: Long? = null,
     onSave: (
         existingId: Long?,
         existingCreatedAt: Long?,
@@ -81,7 +87,8 @@ fun TransactionEditorSheet(
         description: String,
         category: String,
         partyName: String,
-        notes: String
+        notes: String,
+        accountId: Long?
     ) -> Unit,
     onDeleteRequest: ((TransactionEntity) -> Unit)?,
     onDismiss: () -> Unit
@@ -92,6 +99,9 @@ fun TransactionEditorSheet(
 
     var selectedType by remember(editingTransaction, initialType) {
         mutableStateOf(editingTransaction?.type ?: initialType)
+    }
+    var selectedAccountId by remember(editingTransaction, initialAccountId) {
+        mutableStateOf(editingTransaction?.accountId ?: initialAccountId)
     }
     var dateMillis by remember(editingTransaction) {
         mutableLongStateOf(editingTransaction?.dateMillis ?: DateUtils.todayMillis())
@@ -105,8 +115,11 @@ fun TransactionEditorSheet(
     var category by remember(editingTransaction) {
         mutableStateOf(editingTransaction?.category ?: "")
     }
-    var partyName by remember(editingTransaction) {
-        mutableStateOf(editingTransaction?.partyName ?: "")
+    var partyName by remember(editingTransaction, initialAccountId, accounts) {
+        val prefilledName = editingTransaction?.partyName
+            ?: initialAccountId?.let { id -> accounts.firstOrNull { it.id == id }?.name }
+            ?: ""
+        mutableStateOf(prefilledName)
     }
     var notes by remember(editingTransaction) {
         mutableStateOf(editingTransaction?.notes ?: "")
@@ -117,6 +130,7 @@ fun TransactionEditorSheet(
     var showCategoryError by remember { mutableStateOf(false) }
     var showPartyError by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var showAccountMenu by remember { mutableStateOf(false) }
 
     val categorySuggestions = remember(selectedType) {
         if (selectedType == TransactionType.CREDIT) {
@@ -330,6 +344,60 @@ fun TransactionEditorSheet(
                 }
             }
 
+            // Optional Account Link Selector
+            if (accounts.isNotEmpty()) {
+                val linkedAccountName = selectedAccountId?.let { id ->
+                    accounts.firstOrNull { it.id == id }?.name
+                } ?: stringResource(R.string.account_link_none)
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = linkedAccountName,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.account_link_label)) },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowDropDown,
+                                contentDescription = null
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("editor_account_selector"),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { showAccountMenu = true }
+                    )
+                    DropdownMenu(
+                        expanded = showAccountMenu,
+                        onDismissRequest = { showAccountMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.account_link_none)) },
+                            onClick = {
+                                selectedAccountId = null
+                                showAccountMenu = false
+                            }
+                        )
+                        accounts.forEach { account ->
+                            DropdownMenuItem(
+                                text = { Text(account.name) },
+                                onClick = {
+                                    selectedAccountId = account.id
+                                    partyName = account.name
+                                    showPartyError = false
+                                    showAccountMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
             // Party Name Field
             OutlinedTextField(
                 value = partyName,
@@ -413,7 +481,8 @@ fun TransactionEditorSheet(
                                 description,
                                 category,
                                 partyName,
-                                notes
+                                notes,
+                                selectedAccountId
                             )
                         }
                     },

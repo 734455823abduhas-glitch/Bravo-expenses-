@@ -64,6 +64,9 @@ import com.example.ui.theme.DebitRedDarkContainer
 import com.example.ui.theme.DebitRedLight
 import com.example.util.DateUtils
 
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.ui.text.style.TextOverflow
+
 @Composable
 fun DashboardScreen(
     state: BravoUiState,
@@ -71,6 +74,8 @@ fun DashboardScreen(
     onEditTransaction: (TransactionEntity) -> Unit,
     onDeleteTransaction: (TransactionEntity) -> Unit,
     onViewAllHistory: (TransactionType?) -> Unit,
+    onOpenAccountsTab: () -> Unit,
+    onOpenAccountStatement: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val summary = state.dashboardSummary
@@ -122,6 +127,18 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+
+        item {
+            DashboardAccountsSummaryCard(
+                accountsCount = state.accountSummaries.size,
+                netBalance = state.totalAccountsNetBalance,
+                topAccounts = state.accountSummaries
+                    .sortedByDescending { kotlin.math.abs(it.balance) }
+                    .take(3),
+                onOpenAccountsTab = onOpenAccountsTab,
+                onOpenAccountStatement = onOpenAccountStatement
+            )
         }
 
         item {
@@ -511,6 +528,148 @@ private fun DashboardEmptyCard(
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.dashboard_add_debit))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardAccountsSummaryCard(
+    accountsCount: Int,
+    netBalance: Double,
+    topAccounts: List<com.example.ui.state.AccountSummary>,
+    onOpenAccountsTab: () -> Unit,
+    onOpenAccountStatement: (Long) -> Unit
+) {
+    val isDark = isSystemInDarkTheme()
+    val creditColor = if (isDark) CreditGreenLight else CreditGreen
+    val debitColor = if (isDark) DebitRedLight else DebitRed
+
+    Card(
+        onClick = onOpenAccountsTab,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("dashboard_accounts_summary_card"),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.People,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.dashboard_accounts_summary),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.accounts_count_format, accountsCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onOpenAccountsTab,
+                    modifier = Modifier.testTag("dashboard_open_accounts_button")
+                ) {
+                    Text(stringResource(R.string.dashboard_view_accounts))
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronLeft,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            if (topAccounts.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.accounts_net_balance),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = DateUtils.formatAmount(netBalance),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            netBalance > 0.0 -> creditColor
+                            netBalance < 0.0 -> debitColor
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
+
+                topAccounts.forEach { acc ->
+                    val balColor = when {
+                        acc.balance > 0.0 -> creditColor
+                        acc.balance < 0.0 -> debitColor
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Surface(
+                        onClick = { onOpenAccountStatement(acc.account.id) },
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = acc.account.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = DateUtils.formatAmount(acc.balance),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = balColor
+                            )
+                        }
+                    }
                 }
             }
         }

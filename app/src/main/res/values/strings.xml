@@ -3,6 +3,7 @@
 
     <!-- Navigation -->
     <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_accounts">الحسابات</string>
     <string name="nav_history">السجل</string>
     <string name="nav_reports">التقارير</string>
 
@@ -20,9 +21,41 @@
     <string name="dashboard_add_debit">إضافة عليه</string>
     <string name="dashboard_recent_transactions">أحدث العمليات</string>
     <string name="dashboard_view_all">عرض السجل</string>
+    <string name="dashboard_accounts_summary">ملخص الحسابات</string>
+    <string name="dashboard_view_accounts">عرض الحسابات</string>
     <string name="dashboard_empty_title">لا توجد عمليات مسجلة بعد</string>
     <string name="dashboard_empty_subtitle">ابدأ بتسجيل أول عملية في قسم «له» أو «عليه» ليتم حفظها محلياً على جهازك.</string>
     <string name="dashboard_count_format">%1$d عملية</string>
+
+    <!-- Accounts -->
+    <string name="accounts_search_placeholder">ابحث باسم الشخص أو الجهة...</string>
+    <string name="accounts_count_format">%1$d حساب</string>
+    <string name="accounts_movements_count_format">%1$d حركة</string>
+    <string name="accounts_net_balance">صافي أرصدة الحسابات</string>
+    <string name="accounts_empty_title">لا توجد حسابات مسجلة بعد</string>
+    <string name="accounts_empty_subtitle">أنشئ حساباً مستقلاً لكل شخص أو جهة لمتابعة ما له وما عليه وكشف الحساب التفصيلي تلقائياً.</string>
+    <string name="accounts_add_button">إضافة حساب</string>
+    <string name="account_add_title">إنشاء حساب جديد</string>
+    <string name="account_edit_title">تعديل الحساب</string>
+    <string name="account_name_label">اسم الشخص أو الجهة</string>
+    <string name="account_name_error">يرجى إدخال اسم الحساب</string>
+    <string name="account_save_button">حفظ الحساب</string>
+    <string name="account_update_button">تحديث الحساب</string>
+    <string name="account_delete_title">حذف الحساب</string>
+    <string name="account_delete_message">هل أنت متأكد من حذف حساب «%1$s»؟</string>
+    <string name="account_delete_linked_warning">يوجد %1$d حركة مرتبطة بهذا الحساب. عند إلغاء الربط تبقى الحركات محفوظة في السجل العام دون حذف.</string>
+    <string name="account_delete_linked_checkbox">حذف الحركات المرتبطة بهذا الحساب أيضاً</string>
+    <string name="account_statement_title">كشف حساب تفصيلي</string>
+    <string name="account_current_balance">الرصيد</string>
+    <string name="account_running_balance">الرصيد بعد الحركة</string>
+    <string name="account_status_credit">رصيد له</string>
+    <string name="account_status_debit">رصيد عليه</string>
+    <string name="account_status_balanced">متوازن</string>
+    <string name="account_statement_empty">لا توجد حركات مسجلة في هذا الحساب بعد.</string>
+    <string name="account_link_label">ربط بحساب (اختياري)</string>
+    <string name="account_link_none">بدون ربط بحساب</string>
+    <string name="account_linked_badge">مرتبط بحساب</string>
+    <string name="cd_back">رجوع</string>
 
     <!-- Transaction Fields -->
     <string name="field_type">القسم</string>
@@ -72,6 +105,8 @@
     <string name="report_period_net">صافي الفترة</string>
     <string name="report_operations_count">عدد العمليات</string>
     <string name="report_category_breakdown">ملخص حسب التصنيف</string>
+    <string name="report_accounts_breakdown">ملخص حسب الحساب</string>
+    <string name="report_account_filter_label">الحساب</string>
     <string name="report_operations_list">تفاصيل العمليات</string>
     <string name="report_empty">لا توجد عمليات مسجلة في هذه الفترة.</string>
     <string name="export_pdf">تصدير ومشاركة PDF</string>

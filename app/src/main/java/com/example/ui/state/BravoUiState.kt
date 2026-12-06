@@ -1,11 +1,13 @@
 package com.example.ui.state
 
+import com.example.data.local.AccountEntity
 import com.example.data.local.TransactionEntity
 import com.example.data.local.TransactionType
 import com.example.util.DateUtils
 
 enum class AppTab {
     DASHBOARD,
+    ACCOUNTS,
     HISTORY,
     REPORTS
 }
@@ -46,7 +48,8 @@ data class ReportSelection(
     val periodType: ReportPeriodType = ReportPeriodType.DAILY,
     val selectedDayMillis: Long = DateUtils.todayMillis(),
     val selectedYear: Int = DateUtils.currentYearMonth().first,
-    val selectedMonthZeroBased: Int = DateUtils.currentYearMonth().second
+    val selectedMonthZeroBased: Int = DateUtils.currentYearMonth().second,
+    val accountFilterId: Long? = null
 )
 
 data class CategoryBreakdownItem(
@@ -56,6 +59,30 @@ data class CategoryBreakdownItem(
     val count: Int,
     val ratio: Float
 )
+
+data class AccountSummary(
+    val account: AccountEntity,
+    val totalCredit: Double = 0.0,
+    val totalDebit: Double = 0.0,
+    val transactionCount: Int = 0
+) {
+    val balance: Double get() = totalCredit - totalDebit
+}
+
+data class AccountStatementRow(
+    val transaction: TransactionEntity,
+    val runningBalance: Double
+)
+
+data class AccountBreakdownItem(
+    val accountId: Long,
+    val accountName: String,
+    val totalCredit: Double,
+    val totalDebit: Double,
+    val count: Int
+) {
+    val netBalance: Double get() = totalCredit - totalDebit
+}
 
 data class SummaryTotals(
     val totalCredit: Double = 0.0,
@@ -70,6 +97,16 @@ data class SummaryTotals(
 data class BravoUiState(
     val isLoading: Boolean = true,
     val allTransactions: List<TransactionEntity> = emptyList(),
+    val allAccounts: List<AccountEntity> = emptyList(),
+    val accountSummaries: List<AccountSummary> = emptyList(),
+    val accountsSearchQuery: String = "",
+    val filteredAccountSummaries: List<AccountSummary> = emptyList(),
+    val totalAccountsCredit: Double = 0.0,
+    val totalAccountsDebit: Double = 0.0,
+    val totalAccountsNetBalance: Double = 0.0,
+    val selectedAccountId: Long? = null,
+    val selectedAccountSummary: AccountSummary? = null,
+    val selectedAccountStatement: List<AccountStatementRow> = emptyList(),
     val dashboardSummary: SummaryTotals = SummaryTotals(),
     val recentTransactions: List<TransactionEntity> = emptyList(),
     val historyFilter: HistoryFilter = HistoryFilter(),
@@ -81,6 +118,7 @@ data class BravoUiState(
     val reportSummary: SummaryTotals = SummaryTotals(),
     val reportCreditBreakdown: List<CategoryBreakdownItem> = emptyList(),
     val reportDebitBreakdown: List<CategoryBreakdownItem> = emptyList(),
+    val reportAccountBreakdown: List<AccountBreakdownItem> = emptyList(),
     val isExporting: Boolean = false
 )
 

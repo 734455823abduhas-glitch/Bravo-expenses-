@@ -34,6 +34,9 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +88,7 @@ fun ReportsScreen(
     onShiftPeriod: (Int) -> Unit,
     onSelectDay: (Long) -> Unit,
     onSelectMonthYear: (Int, Int) -> Unit,
+    onAccountFilterChange: (Long?) -> Unit,
     onExportReport: (ExportFormat) -> Unit,
     onEditTransaction: (TransactionEntity) -> Unit,
     onDeleteTransaction: (TransactionEntity) -> Unit,
@@ -200,6 +204,42 @@ fun ReportsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = stringResource(R.string.cd_next_period)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Optional Account Filter Chips
+        if (state.allAccounts.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.report_account_filter_label)}:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FilterChip(
+                        selected = selection.accountFilterId == null,
+                        onClick = { onAccountFilterChange(null) },
+                        label = { Text(stringResource(R.string.filter_all)) },
+                        modifier = Modifier.testTag("report_account_filter_all")
+                    )
+                    state.allAccounts.forEach { account ->
+                        FilterChip(
+                            selected = selection.accountFilterId == account.id,
+                            onClick = {
+                                onAccountFilterChange(
+                                    if (selection.accountFilterId == account.id) null else account.id
+                                )
+                            },
+                            label = { Text(account.name) }
                         )
                     }
                 }
@@ -369,6 +409,75 @@ fun ReportsScreen(
                                     barColor = debitColor,
                                     trackColor = if (isDark) DebitRedDarkContainer else DebitRedContainer
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Account Breakdown for Period
+        if (state.reportAccountBreakdown.isNotEmpty()) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.report_accounts_breakdown),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        state.reportAccountBreakdown.forEach { acc ->
+                            val netColor = when {
+                                acc.netBalance > 0.0 -> creditColor
+                                acc.netBalance < 0.0 -> debitColor
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${acc.accountName} (${acc.count})",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Text(
+                                                text = "${stringResource(R.string.section_credit)}: ${DateUtils.formatAmount(acc.totalCredit)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = creditColor
+                                            )
+                                            Text(
+                                                text = "${stringResource(R.string.section_debit)}: ${DateUtils.formatAmount(acc.totalDebit)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = debitColor
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = DateUtils.formatAmount(acc.netBalance),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = netColor
+                                    )
+                                }
                             }
                         }
                     }
