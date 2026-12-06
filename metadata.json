@@ -1,0 +1,6 @@
+{
+  "name": "مصروفات براڤو",
+  "description": "تطبيق أندرويد لتسجيل المصروفات والإيرادات العامة (له / عليه) وتقاريرها اليومية والشهرية وتصديرها بصيغتي PDF وExcel محلياً بدون إنترنت",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

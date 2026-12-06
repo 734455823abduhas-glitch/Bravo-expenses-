@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">مصروفات براڤو</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_reports">التقارير</string>
+
+    <!-- Sections -->
+    <string name="section_credit">له</string>
+    <string name="section_credit_subtitle">الوارد والإيرادات والمستحق لنا</string>
+    <string name="section_debit">عليه</string>
+    <string name="section_debit_subtitle">المصروفات والمدفوعات والمستحق علينا</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_total_credit">إجمالي له</string>
+    <string name="dashboard_total_debit">إجمالي عليه</string>
+    <string name="dashboard_net_balance">صافي الرصيد</string>
+    <string name="dashboard_add_credit">إضافة له</string>
+    <string name="dashboard_add_debit">إضافة عليه</string>
+    <string name="dashboard_recent_transactions">أحدث العمليات</string>
+    <string name="dashboard_view_all">عرض السجل</string>
+    <string name="dashboard_empty_title">لا توجد عمليات مسجلة بعد</string>
+    <string name="dashboard_empty_subtitle">ابدأ بتسجيل أول عملية في قسم «له» أو «عليه» ليتم حفظها محلياً على جهازك.</string>
+    <string name="dashboard_count_format">%1$d عملية</string>
+
+    <!-- Transaction Fields -->
+    <string name="field_type">القسم</string>
+    <string name="field_date">التاريخ</string>
+    <string name="field_amount">المبلغ</string>
+    <string name="field_description">البيان والتفاصيل</string>
+    <string name="field_category">التصنيف</string>
+    <string name="field_party">اسم الشخص أو الجهة</string>
+    <string name="field_notes">ملاحظات</string>
+    <string name="field_notes_optional">ملاحظات (اختياري)</string>
+
+    <!-- Editor Actions & Validation -->
+    <string name="editor_add_title">إضافة عملية جديدة</string>
+    <string name="editor_edit_title">تعديل العملية</string>
+    <string name="action_save">حفظ العملية</string>
+    <string name="action_update">حفظ التعديلات</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_add">إضافة عملية</string>
+    <string name="action_confirm">تأكيد</string>
+    <string name="error_amount_invalid">يرجى إدخال مبلغ صحيح أكبر من صفر</string>
+    <string name="error_description_required">يرجى إدخال البيان والتفاصيل</string>
+    <string name="error_category_required">يرجى تحديد التصنيف</string>
+    <string name="error_party_required">يرجى إدخال اسم الشخص أو الجهة</string>
+
+    <!-- Delete Confirmation -->
+    <string name="delete_dialog_title">حذف العملية</string>
+    <string name="delete_dialog_message">هل أنت متأكد من حذف هذه العملية نهائياً؟ لا يمكن التراجع عن هذا الإجراء.</string>
+
+    <!-- History & Filtering -->
+    <string name="history_search_placeholder">ابحث بالبيان، الجهة، التصنيف أو الملاحظات...</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_today">اليوم</string>
+    <string name="filter_this_month">هذا الشهر</string>
+    <string name="filter_custom_date">تاريخ محدد</string>
+    <string name="filter_from_date">من تاريخ</string>
+    <string name="filter_to_date">إلى تاريخ</string>
+    <string name="filter_category_label">التصنيف</string>
+    <string name="filter_reset">مسح التصفية</string>
+    <string name="history_empty_title">لا توجد نتائج مطابقة</string>
+    <string name="history_empty_subtitle">جرّب تعديل كلمات البحث أو إزالة بعض فلاتر التاريخ والتصنيف.</string>
+
+    <!-- Reports & Export -->
+    <string name="report_daily">تقرير يومي</string>
+    <string name="report_monthly">تقرير شهري</string>
+    <string name="report_period_net">صافي الفترة</string>
+    <string name="report_operations_count">عدد العمليات</string>
+    <string name="report_category_breakdown">ملخص حسب التصنيف</string>
+    <string name="report_operations_list">تفاصيل العمليات</string>
+    <string name="report_empty">لا توجد عمليات مسجلة في هذه الفترة.</string>
+    <string name="export_pdf">تصدير ومشاركة PDF</string>
+    <string name="export_excel">تصدير ومشاركة Excel</string>
+    <string name="export_error_generic">تعذّر إنشاء الملف: %1$s</string>
+    <string name="message_saved">تم حفظ العملية بنجاح</string>
+    <string name="message_updated">تم تحديث العملية بنجاح</string>
+    <string name="message_deleted">تم حذف العملية</string>
+    <string name="cd_previous_period">الفترة السابقة</string>
+    <string name="cd_next_period">الفترة التالية</string>
+    <string name="cd_pick_date">اختيار التاريخ</string>
+    <string name="cd_clear_search">مسح البحث</string>
+</resources>
